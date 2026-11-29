@@ -18,6 +18,73 @@ function isPast(a) {
   return new Date(`${a.date}T${a.time}`) < new Date()
 }
 
+function ChainBadge({ appointment }) {
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const status = appointment.chain?.status
+
+  if (!status || status === 'disabled') return null
+
+  const verify = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/appointments/${appointment._id}/verify`,
+        { headers: headers() }
+      )
+      setResult(await res.json())
+    } catch {
+      setResult({ verified: false, error: true })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const explorer = result?.explorerUrl || (
+    appointment.chain?.txHash
+      ? `https://amoy.polygonscan.com/tx/${appointment.chain.txHash}`
+      : null
+  )
+
+  return (
+    <div className="mt-3 text-sm">
+      {result?.verified ? (
+        <p className="text-green-700 font-medium">Verifikuar në blockchain</p>
+      ) : result ? (
+        <p className="text-red-600 font-medium">Nuk u verifikua</p>
+      ) : status === 'confirmed' ? (
+        <p className="text-green-700">U regjistrua në blockchain</p>
+      ) : status === 'pending' ? (
+        <p className="text-gray-500">Duke u regjistruar në blockchain...</p>
+      ) : (
+        <p className="text-orange-600">Regjistrimi në blockchain dështoi</p>
+      )}
+
+      <div className="flex gap-4 mt-1">
+        {status === 'confirmed' && (
+          <button
+            onClick={verify}
+            disabled={loading}
+            className="text-blue-700 hover:underline disabled:opacity-50"
+          >
+            {loading ? 'Duke verifikuar...' : 'Verifiko'}
+          </button>
+        )}
+        {explorer && (
+          <a
+            href={explorer}
+            target="_blank"
+            rel="noreferrer"
+            className="text-blue-700 hover:underline"
+          >
+            Shiko transaksionin
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function AppointmentCard({ a, onCancel }) {
   return (
     <div className="bg-white p-5 rounded-xl shadow">
@@ -26,6 +93,7 @@ function AppointmentCard({ a, onCancel }) {
       <p className="text-sm text-gray-500 mt-2">{a.doctor?.location}, {a.doctor?.city}</p>
       <p className="text-sm text-gray-500">{a.date} në orën {a.time}</p>
       {a.version > 1 && <p className="text-xs text-gray-400 mt-1">Versioni {a.version}</p>}
+      <ChainBadge appointment={a} />
       {onCancel && (
         <button onClick={() => onCancel(a._id)} className="mt-4 text-red-600 hover:underline">
           Anulo
