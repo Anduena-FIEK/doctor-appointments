@@ -14,13 +14,13 @@ function Navbar() {
 
   return (
     <nav className="h-16 bg-white shadow flex items-center justify-between px-8">
-      <span className="text-xl font-bold text-blue-700">Doctor Appointments</span>
+      <span className="text-xl font-bold text-blue-700">Terminet te Mjeku</span>
       <div className="flex items-center gap-6">
         {token ? (
           <>
             <Link to="/doctors" className="text-gray-700 hover:text-blue-700">Doktorët</Link>
             <Link to="/appointments" className="text-gray-700 hover:text-blue-700">Terminet e mia</Link>
-            <span className="text-sm text-gray-500">{user?.name}</span>
+            <span className="text-sm font-medium text-gray-800">{user?.name}</span>
             <button onClick={handleLogout} className="text-gray-700 hover:text-blue-700">
               Dil
             </button>
