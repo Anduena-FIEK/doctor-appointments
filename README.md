@@ -125,7 +125,7 @@ Rrjeti është **Polygon Amoy (testnet)**. Kalimi në mainnet kërkon vetëm ndr
 - **Ndryshimi i orës së terminit:** backend-i ka rrugën `PUT`, por faqja nuk e ka ende
 - **Termine të vjetra:** terminet e krijuara para integrimit blockchain nuk kanë hash
 - **Blockchain:** përdoret testnet; për prodhim duhet menaxhim i sigurt i çelësit privat (p.sh. KMS ose hardware wallet)
-- **Faqja:** nuk ka ende filtra sipas specialitetit ose qytetit, as kërkim sipas emrit
+
 
 ## Autori
 
