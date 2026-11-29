@@ -3,6 +3,13 @@ import mongoose from 'mongoose'
 import Appointment from '../models/Appointment.js'
 import Doctor from '../models/Doctor.js'
 import { requireAuth } from '../middleware/auth.js'
+import {
+  isChainConfigured,
+  newSalt,
+  computeHash,
+  registerHash,
+  verifyHash,
+} from '../blockchain.js'
 
 const router = express.Router()
 router.use(requireAuth)
@@ -45,6 +52,31 @@ function checkSlot(doctor, date, time) {
   return null
 }
 
+function publicView(a) {
+  const obj = a.toObject()
+  delete obj.salt
+  return obj
+}
+
+async function anchor(id, hash) {
+  try {
+    const { txHash } = await registerHash(hash)
+    await Appointment.updateOne(
+      { _id: id, 'chain.hash': hash },
+      {
+        $set: {
+          'chain.txHash': txHash,
+          'chain.status': 'confirmed',
+          'chain.registeredAt': new Date(),
+        },
+      }
+    )
+  } catch (err) {
+    console.error('Blockchain:', err.shortMessage || err.message)
+    await Appointment.updateOne({ _id: id, 'chain.hash': hash }, { $set: { 'chain.status': 'failed' } })
+  }
+}
+
 router.get('/slots', async (req, res) => {
   try {
     const { doctor, date } = req.query
@@ -78,14 +110,16 @@ router.post('/', async (req, res) => {
     const error = checkSlot(doc, date, time)
     if (error) return res.status(400).json({ message: error })
 
-    const appointment = await Appointment.create({
-      user: req.user.id,
-      doctor: doc._id,
-      type,
-      date,
-      time,
-    })
-    res.status(201).json(appointment)
+    const appointment = new Appointment({ user: req.user.id, doctor: doc._id, type, date, time })
+    appointment.salt = newSalt()
+    appointment.chain = {
+      hash: computeHash(appointment),
+      status: isChainConfigured() ? 'pending' : 'disabled',
+    }
+    await appointment.save()
+
+    res.status(201).json(publicView(appointment))
+    if (isChainConfigured()) anchor(appointment._id, appointment.chain.hash)
   } catch (err) {
     if (err.code === 11000) {
       return res.status(409).json({ message: 'Ky orar është i zënë.' })
@@ -98,9 +132,36 @@ router.post('/', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const list = await Appointment.find({ user: req.user.id })
+      .select('-salt')
       .populate('doctor', 'name specialty location city')
       .sort({ date: -1, time: -1 })
     res.json(list)
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ message: 'Gabim në server.' })
+  }
+})
+
+router.get('/:id/verify', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Të dhëna të pavlefshme.' })
+    }
+    const a = await Appointment.findOne({ _id: req.params.id, user: req.user.id })
+    if (!a) return res.status(404).json({ message: 'Termini nuk u gjet.' })
+
+    if (!isChainConfigured() || !a.salt) {
+      return res.json({ verified: false, status: a.chain?.status || 'none' })
+    }
+
+    const result = await verifyHash(computeHash(a))
+    res.json({
+      verified: result.verified,
+      registeredAt: result.timestamp,
+      status: a.chain?.status,
+      txHash: a.chain?.txHash || null,
+      explorerUrl: a.chain?.txHash ? `https://amoy.polygonscan.com/tx/${a.chain.txHash}` : null,
+    })
   } catch (err) {
     console.error(err)
     res.status(500).json({ message: 'Gabim në server.' })
@@ -129,12 +190,21 @@ router.put('/:id', async (req, res) => {
       type: appointment.type,
       date: appointment.date,
       time: appointment.time,
+      hash: appointment.chain?.hash,
+      txHash: appointment.chain?.txHash,
     })
     appointment.date = date
     appointment.time = time
     appointment.version += 1
+    appointment.salt = newSalt()
+    appointment.chain = {
+      hash: computeHash(appointment),
+      status: isChainConfigured() ? 'pending' : 'disabled',
+    }
     await appointment.save()
-    res.json(appointment)
+
+    res.json(publicView(appointment))
+    if (isChainConfigured()) anchor(appointment._id, appointment.chain.hash)
   } catch (err) {
     if (err.code === 11000) {
       return res.status(409).json({ message: 'Ky orar është i zënë.' })

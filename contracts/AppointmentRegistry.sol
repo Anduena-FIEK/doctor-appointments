@@ -7,8 +7,9 @@ contract AppointmentRegistry {
 
     event AppointmentRegistered(bytes32 indexed hash, uint256 timestamp);
 
-    constructor() {
-        owner = msg.sender;
+    constructor(address initialOwner) {
+        require(initialOwner != address(0), "Zero address");
+        owner = initialOwner;
     }
 
     modifier onlyOwner() {
