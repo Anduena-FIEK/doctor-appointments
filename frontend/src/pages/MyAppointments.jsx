@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 const typeLabels = {
   visit: 'Vizitë',
@@ -123,6 +124,8 @@ function Section({ title, items, empty, onCancel }) {
 function MyAppointments() {
   const [appointments, setAppointments] = useState([])
   const [error, setError] = useState('')
+  const location = useLocation()
+  const booked = location.state?.booked
 
   const load = () => {
     fetch('http://localhost:5000/api/appointments', { headers: headers() })
@@ -151,6 +154,11 @@ function MyAppointments() {
     <div className="min-h-[calc(100vh-4rem)] bg-blue-50 p-8">
       <h1 className="text-3xl font-bold text-blue-700 mb-6">Terminet e mia</h1>
       {error && <p className="text-red-600 mb-3">{error}</p>}
+      {booked && (
+        <p className="bg-green-50 text-green-800 border border-green-200 rounded-lg px-4 py-2 mb-4">
+          Termini u caktua me sukses. Regjistrimi në blockchain bëhet brenda disa sekondash.
+        </p>
+      )}
       <Section title="Të ardhshme" items={upcoming} empty="Nuk ke termine të ardhshme." onCancel={cancel} />
       <Section title="Të kaluara" items={past} empty="Nuk ke termine të kaluara." />
       <Section title="Të anuluara" items={cancelled} empty="Nuk ke termine të anuluara." />
