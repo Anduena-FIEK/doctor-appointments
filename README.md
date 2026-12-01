@@ -35,6 +35,18 @@ doctor-appointments/
 
 ## Si niset projekti
 
+### Shënim për ata që e nisin projektin vetë
+
+Ky projekt **nuk funksionon pa databazën dhe çelësat e vet**, sepse `backend/.env` nuk ngarkohet në GitHub (për siguri). Për ta nisur duhet:
+
+1. Të krijosh një databazë falas në MongoDB Atlas (cloud.mongodb.com) dhe një përdorues me leje `readWrite`.
+2. Te Atlas, te **Network Access**, të lejosh IP-në tënde.
+3. Të krijosh `backend/.env` me variablat e treguara më poshtë (`MONGO_URI`, `PORT`, `JWT_SECRET`, dhe opsionalisht variablat për blockchain).
+4. Të ekzekutosh `npm install` te `backend` dhe `frontend`.
+5. Të nisësh backend-in dhe të presësh që të dalë `MongoDB u lidh`, pastaj frontend-in.
+
+Nëse variablat e blockchain-it mungojnë, projekti punon pa regjistrim në blockchain (terminet marrin statusin `disabled`).
+
 ### 1. Kërkesat
 
 - Node.js (versioni LTS)
