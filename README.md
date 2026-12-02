@@ -126,6 +126,7 @@ Smart contract-i `AppointmentRegistry` (te `contracts/`) ruan vetëm hash-e dhe 
 **ABI-ja e kontratës:**
 - `register(bytes32 hash)`: regjistron hash-in (vetëm pronari, pra backend-i)
 - `verify(bytes32 hash)`: kthen `(true, timestamp)` nëse hash-i është regjistruar
+- Skedari i plotë i ABI-t: `contracts/AppointmentRegistry.abi.json`
 
 Rrjeti është **Polygon Amoy (testnet)**. Kalimi në mainnet kërkon vetëm ndryshimin e `RPC_URL` dhe `CONTRACT_ADDRESS` te `.env`, dhe POL real për tarifat.
 
